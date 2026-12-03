@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#070d0b">
+<title>Channel Calculator</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect y='4' width='28' height='20' rx='6' fill='%235fd49a'/%3E%3Cpath d='M11 9.5v9l8-4.5z' fill='%2303110a'/%3E%3C/svg%3E">
+<meta name="description" content="Four quick questions, then a month-by-month estimate for a faceless long-form YouTube channel made with Produce.">
+<style>
+/* Theme. Matches the blakeryan.co look: near-black green, faint grid, green accent.
+   TODO: brand colours. Swap the hex values below for the exact brand palette. */
+:root {
+  --bg: #070d0b;
+  --surface: #0f1714;
+  --surface-2: #15201c;
+  --border: #23332c;
+  --fg: #f2f6f4;
+  --muted: #9fb2a9;
+  --accent: #5fd49a;
+  --accent-2: #3dbd7e;
+  --accent-fg: #03110a;
+  --line: #f2f6f4;
+  --good: #5fd49a;
+  --warn: #f3c065;
+  --bad: #ff9191;
+  --band: rgba(159, 178, 169, 0.10);
+  --focus: #ffd84d;
+  --radius: 18px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; color: var(--fg); min-height: 100vh;
+  font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background:
+    radial-gradient(ellipse 90% 55% at 50% -5%, rgba(61, 189, 126, 0.20), transparent 70%),
+    linear-gradient(rgba(255,255,255,.028) 1px, transparent 1px) 0 0 / 56px 56px,
+    linear-gradient(90deg, rgba(255,255,255,.028) 1px, transparent 1px) 0 0 / 56px 56px,
+    var(--bg);
+}
+h1, h2, h3 { line-height: 1.12; margin: 0 0 .6rem; letter-spacing: -0.025em; font-weight: 800; }
+h1 { font-size: clamp(2.1rem, 8vw, 3.6rem); }
+h2 { font-size: clamp(1.55rem, 5.5vw, 2.2rem); }
+h3 { font-size: 1.2rem; letter-spacing: -0.01em; }
+p { margin: 0 0 .8rem; }
+a { color: var(--accent); }
+.hl { font-style: italic; color: var(--accent); background: linear-gradient(180deg, #8ff0bd, #3dbd7e); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; padding-right: .08em; }
+.muted { color: var(--muted); }
+.small { font-size: 1rem; }
+.num, table, .big, .stat b { font-variant-numeric: tabular-nums; }
+.vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+[tabindex="-1"]:focus { outline: none; } /* headings focused for screen readers on each step */
+[hidden] { display: none !important; }
+
+.config-errors { background: #5c1010; color: #fff; padding: .75rem 1rem; }
+.config-errors ul { margin: .25rem 0 0; padding-left: 1.25rem; }
+
+.top { max-width: 760px; margin: 1rem auto 0; padding: 0 1rem; }
+.top div {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  border: 1px solid var(--border); border-radius: 999px; padding: .55rem .6rem .55rem 1.1rem;
+  background: rgba(15, 23, 20, .7); backdrop-filter: blur(8px);
+}
+.wordmark { font-weight: 800; letter-spacing: -0.02em; }
+@media (max-width: 420px) { #topNote { display: none; } }
+.wordmark i { font-style: normal; color: var(--accent); }
+.wordmark, .dash-title { display: inline-flex; align-items: center; gap: .45rem; white-space: nowrap; }
+.play { width: 28px; height: 20px; flex: 0 0 auto; }
+
+main { max-width: 760px; margin: 0 auto; padding: 1.5rem 1rem 1rem; }
+.view { animation: rise .35s ease both; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .view { animation: none; } * { transition: none !important; } }
+
+.eyebrow { display: inline-block; color: var(--accent); font-weight: 700; font-size: .95rem; letter-spacing: .04em; text-transform: uppercase; margin-bottom: .75rem; }
+.intro { text-align: center; padding: 2.5rem 0 1rem; }
+.intro .lede { font-size: 1.15rem; color: var(--muted); max-width: 34rem; margin: 0 auto 1.75rem; }
+.intro ul { list-style: none; padding: 0; margin: 2rem auto 0; display: grid; gap: .6rem; max-width: 30rem; text-align: left; }
+.intro li { display: flex; gap: .7rem; align-items: baseline; color: var(--muted); }
+.intro li b { color: var(--accent); font-variant-numeric: tabular-nums; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  font: inherit; font-weight: 750; font-size: 1.05rem; min-height: 54px; padding: .6rem 1.6rem; border-radius: 999px; cursor: pointer;
+  border: 0; color: var(--accent-fg); background: linear-gradient(180deg, #8bedb9, #46c487);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.25), 0 10px 34px rgba(95, 212, 154, .28);
+}
+.btn:hover { filter: brightness(1.06); }
+.btn.ghost { background: transparent; color: var(--fg); box-shadow: inset 0 0 0 1px var(--border); }
+.link-btn { background: none; border: 0; color: var(--muted); font: inherit; cursor: pointer; padding: .6rem 0; min-height: 44px; }
+.link-btn:hover { color: var(--fg); }
+
+/* Quiz */
+.progress { display: flex; align-items: center; gap: .9rem; margin-bottom: 1.6rem; color: var(--muted); font-size: .95rem; }
+.progress .bar { flex: 1; height: 6px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.progress .bar i { display: block; height: 100%; background: linear-gradient(90deg, #3dbd7e, #8bedb9); border-radius: 99px; transition: width .3s ease; }
+.qsub { color: var(--muted); font-size: 1.08rem; margin-bottom: 1.4rem; }
+.options { display: grid; gap: .7rem; }
+.opt {
+  display: flex; align-items: center; gap: 1rem; width: 100%; text-align: left;
+  font: inherit; color: var(--fg); cursor: pointer; padding: 1rem 1.15rem; min-height: 68px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.opt:hover { border-color: rgba(95, 212, 154, .55); transform: translateY(-1px); }
+.opt[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 30px rgba(95, 212, 154, .16); }
+.opt .main { flex: 1; min-width: 0; }
+.opt .t { display: block; font-weight: 750; font-size: 1.12rem; }
+.opt .d { display: block; color: var(--muted); font-size: 1rem; margin-top: .15rem; }
+.opt .side { font-weight: 750; color: var(--accent); white-space: nowrap; font-variant-numeric: tabular-nums; text-align: right; }
+.opt .side small { display: block; color: var(--muted); font-weight: 500; font-size: .85rem; }
+.badge { display: inline-block; margin-left: .45rem; font-size: .78rem; font-weight: 700; color: var(--accent); border: 1px solid rgba(95,212,154,.5); border-radius: 99px; padding: .05rem .5rem; vertical-align: 2px; }
+
+/* Results */
+.card { background: rgba(15, 23, 20, .92); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1rem; }
+.chips { display: flex; flex-wrap: wrap; gap: .5rem; margin: .25rem 0 1.25rem; }
+.chip {
+  font: inherit; font-size: .98rem; color: var(--fg); background: var(--surface); border: 1px solid var(--border);
+  border-radius: 99px; padding: .45rem .9rem; min-height: 44px; cursor: pointer;
+}
+.chip span { color: var(--accent); margin-left: .35rem; font-size: .9rem; }
+.chip:hover { border-color: var(--accent); }
+.hero { text-align: center; padding: 1.75rem 1.25rem 1.25rem; background: radial-gradient(ellipse 70% 70% at 50% 0%, rgba(61,189,126,.16), transparent 70%), rgba(15,23,20,.92); }
+.hero .label { color: var(--muted); font-weight: 650; margin: 0; }
+.big { white-space: nowrap; font-size: clamp(2.4rem, 11vw, 4.6rem); font-weight: 850; line-height: 1.05; margin: .3rem 0 .3rem; letter-spacing: -0.035em; }
+.big small { font-size: 1.15rem; font-weight: 650; color: var(--muted); letter-spacing: 0; margin-left: .2rem; }
+.not-guarantee { color: var(--warn); font-weight: 650; font-size: 1rem; margin-bottom: 1.25rem; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; text-align: left; }
+.stat { background: var(--surface-2); border-radius: 14px; padding: .8rem .9rem; }
+.stat span { display: block; color: var(--muted); font-size: .92rem; }
+.stat b { display: block; font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; }
+.stat em { display: block; font-style: normal; color: var(--muted); font-size: .9rem; }
+.stat.good b { color: var(--good); }
+.stat b { white-space: nowrap; }
+@media (max-width: 479px) {
+  .stat { padding: .65rem .6rem; }
+  .stat b { font-size: 1.1rem; }
+  .stat span, .stat em { font-size: .82rem; }
+}
+.stat.warn b { color: var(--warn); }
+
+.chart-wrap { position: relative; margin-top: .5rem; }
+.chart-wrap svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart-wrap .hit { fill: transparent; cursor: pointer; }
+.chart-wrap .hit:focus { outline: none; }
+.chart-wrap .hit:focus-visible, .chart-wrap .hit.on { fill: rgba(255,255,255,.05); stroke: var(--focus); stroke-width: 2; }
+.tip {
+  position: absolute; z-index: 5; pointer-events: none; min-width: 190px; max-width: 240px;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: .6rem .75rem;
+  font-size: .95rem; box-shadow: 0 10px 30px rgba(0,0,0,.5);
+}
+.tip dl { display: grid; grid-template-columns: auto auto; gap: .1rem .75rem; margin: .25rem 0 0; }
+.tip dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; list-style: none; padding: 0; margin: .9rem 0 0; font-size: .95rem; color: var(--muted); }
+.legend i { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; margin-right: .4rem; border-radius: 3px; }
+.legend i.line { height: 3px; vertical-align: 3px; }
+.legend i.dash { width: 0; height: 14px; border-left: 2px dashed; border-radius: 0; margin-left: 6px; margin-right: 10px; }
+.legend i.band { border: 1px solid var(--border); }
+.legend i.vline { width: 3px; height: 15px; border-radius: 1px; margin-left: 5px; margin-right: 9px; }
+.dash { padding: 1rem 1rem 1.1rem; }
+.dash-head { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; flex-wrap: wrap; margin-bottom: .6rem; }
+.dash-head b { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.01em; }
+.est { font-size: .78rem; font-weight: 700; color: var(--warn); border: 1px solid rgba(243,192,101,.55); border-radius: 99px; padding: .05rem .5rem; vertical-align: 2px; }
+.dash-label { color: var(--muted); font-size: .92rem; margin: .2rem 0 .35rem; }
+.scroller { display: flex; gap: .45rem; overflow-x: auto; scroll-snap-type: x proximity; padding: 2px 2px .5rem; margin: 0 -2px; scrollbar-width: none; }
+.scroller::-webkit-scrollbar { display: none; }
+.scroller button, .range button {
+  flex: 0 0 auto; scroll-snap-align: start; font: inherit; font-size: .98rem; font-weight: 650; color: var(--fg); cursor: pointer;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 99px; padding: .4rem .95rem; min-height: 44px; font-variant-numeric: tabular-nums;
+}
+.scroller button[aria-pressed="true"], .range button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: .6rem 0 .25rem; border-bottom: 1px solid var(--border); }
+.kpis button {
+  font: inherit; color: var(--fg); text-align: left; cursor: pointer; background: none; border: 0; border-bottom: 3px solid transparent;
+  padding: .55rem .45rem .6rem; min-height: 44px; min-width: 0;
+}
+.kpis button[aria-selected="true"] { border-bottom-color: var(--accent); background: linear-gradient(0deg, rgba(95,212,154,.08), transparent); }
+.kpis span { display: block; color: var(--muted); font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpis b { display: block; font-size: clamp(1.05rem, 4.6vw, 1.45rem); font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kpis em { display: block; font-style: normal; color: var(--muted); font-size: .8rem; }
+.range { display: flex; gap: .4rem; justify-content: center; margin-top: .6rem; }
+.range button { font-size: .92rem; min-height: 40px; padding: .3rem .9rem; }
+.callout { display: flex; gap: .6rem; align-items: baseline; background: var(--surface-2); border-radius: 12px; padding: .7rem .9rem; margin-top: .9rem; font-size: 1rem; }
+.callout b { color: var(--accent); }
+
+.scen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+@media (max-width: 479px) { .scen { grid-template-columns: 1fr; } }
+.scen button {
+  font: inherit; color: var(--fg); text-align: left; cursor: pointer; background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 14px; padding: .75rem .7rem; min-height: 44px;
+}
+.scen button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.scen span { display: block; color: var(--muted); font-size: .88rem; }
+.scen b { display: block; font-size: 1.08rem; font-weight: 800; font-variant-numeric: tabular-nums; margin: .15rem 0; }
+
+table { width: 100%; border-collapse: collapse; font-size: 1rem; }
+th, td { text-align: left; padding: .6rem .4rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); }
+td.r, th.r { text-align: right; }
+.warnbox { border-left: 4px solid var(--warn); background: var(--surface-2); padding: .65rem .85rem; border-radius: 8px; margin: .8rem 0; }
+.todo { display: inline-block; background: #c62a20; color: #fff; font-weight: 700; font-size: .85rem; padding: .05rem .45rem; border-radius: 5px; }
+
+dl.inc { margin: 0; }
+dl.inc div { display: grid; grid-template-columns: 1fr; gap: .1rem; padding: .6rem 0; border-bottom: 1px solid var(--border); }
+dl.inc div:last-child { border-bottom: 0; }
+dl.inc dt { color: var(--muted); font-size: 1rem; }
+dl.inc dd { margin: 0; }
+dl.inc ul { margin: 0; padding-left: 1.1rem; }
+
+details.card > summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 44px; font-weight: 800; font-size: 1.2rem; letter-spacing: -0.01em; }
+details.card > summary::-webkit-details-marker { display: none; }
+details.card > summary::after { content: "+"; color: var(--accent); font-size: 1.6rem; font-weight: 500; line-height: 1; }
+details.card[open] > summary::after { content: "\2212"; }
+details.card[open] > summary { margin-bottom: .75rem; }
+.field { margin-bottom: 1.2rem; }
+.field label { display: block; font-weight: 650; margin-bottom: .35rem; }
+.range-row { display: flex; justify-content: space-between; gap: 1rem; }
+.range-row label { margin: 0; }
+.hint { color: var(--muted); font-size: .98rem; margin-top: .3rem; }
+input[type=number] {
+  width: 100%; min-height: 50px; font: inherit; color: var(--fg); background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 12px; padding: .5rem .8rem;
+}
+input[type=range] { width: 100%; min-height: 44px; accent-color: var(--accent); margin: 0; }
+
+.bring { text-align: center; border-color: rgba(95,212,154,.45); background: radial-gradient(ellipse 80% 90% at 50% 100%, rgba(61,189,126,.14), transparent 70%), rgba(15,23,20,.92); }
+.btns { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; margin-top: 1rem; }
+.status { min-height: 1.5em; margin: .6rem 0 0; color: var(--good); }
+
+footer { max-width: 760px; margin: 0 auto; padding: .5rem 1rem 3rem; color: var(--muted); font-size: .98rem; }
+footer .disclaimer { color: var(--fg); opacity: .9; }
+footer details { margin-top: 1rem; background: rgba(15,23,20,.92); border: 1px solid var(--border); border-radius: var(--radius); padding: .5rem 1.15rem; }
+footer summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 650; color: var(--fg); }
+footer ol { padding-left: 1.25rem; }
+footer li { margin-bottom: .6rem; }
+
+@media (min-width: 640px) {
+  dl.inc div { grid-template-columns: 210px 1fr; gap: 1rem; }
+  .card { padding: 1.5rem; }
+}
+</style>
+</head>
+<body>
+<div id="configErrors" class="config-errors" role="alert" hidden></div>
+
+<header class="top"><div><span class="wordmark" id="wordmark">Produce <i>channel calculator</i></span><span class="muted small" id="topNote">Takes about a minute</span></div></header>
+
+<main>
+  <!-- Intro -->
+  <section id="intro" class="view intro" aria-labelledby="introH">
+    <span class="eyebrow">Channel earnings calculator</span>
+    <h1 id="introH" tabindex="-1">How much could your <span class="hl">Produce channel</span> make?</h1>
+    <p class="lede" id="introLede">Answer 5 quick questions and see a month-by-month estimate, worked out from how student channels have actually grown.</p>
+    <button type="button" class="btn" id="startBtn">Work out my numbers &rarr;</button>
+    <ul>
+      <li><b>1</b> How many videos you can upload a week</li>
+      <li><b>2</b> What kind of niche you want</li>
+      <li><b>3</b> The RPM range you want to go for, with example niches</li>
+      <li><b>4</b> Which scenario to show: conservative, typical or strong</li>
+      <li><b>5</b> Your currency</li>
+    </ul>
+  </section>
+
+  <!-- Quiz -->
+  <section id="quiz" class="view" aria-labelledby="qTitle" hidden>
+    <div class="progress"><div class="bar" aria-hidden="true"><i id="progFill"></i></div><span id="progText"></span></div>
+    <h2 id="qTitle" tabindex="-1"></h2>
+    <p class="qsub" id="qSub"></p>
+    <div class="options" id="qOptions"></div>
+    <button type="button" class="link-btn" id="backBtn">&larr; Back</button>
+  </section>
+
+  <!-- Results -->
+  <section id="results" class="view" aria-labelledby="heading" hidden>
+    <span class="eyebrow">Your estimate</span>
+    <h2 id="heading" tabindex="-1"></h2>
+    <div class="chips" id="answerChips" aria-label="Your answers. Select one to change it."></div>
+
+    <div class="card hero" aria-live="polite">
+      <p class="label">Month 12 estimate</p>
+      <p class="big"><span id="m12"></span><small>/ month</small></p>
+      <p class="not-guarantee" id="notGuarantee">Estimate, not a guarantee. After the CMS cut, before tax.</p>
+      <div class="stats" id="stats"></div>
+    </div>
+
+    <div class="card dash" id="dash">
+      <div class="dash-head">
+        <div class="dash-title"><svg class="play" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="6" fill="#5fd49a"/><path d="M11 5.5v9l8-4.5z" fill="#03110a"/></svg><b>Your YouTube channel</b> <span class="est">Estimate</span></div>
+        <span class="muted small" id="dashSub"></span>
+      </div>
+      <p class="dash-label" id="cadenceLabel">Uploads per week</p>
+      <div class="scroller" role="group" aria-labelledby="cadenceLabel" id="cadence"></div>
+      <div class="kpis" role="tablist" aria-label="Metric" id="kpis"></div>
+      <div class="chart-wrap" id="chartWrap">
+        <svg id="chart" role="img" aria-labelledby="chartTitle chartDesc"></svg>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+      <div class="range" role="group" aria-label="Time range" id="range"></div>
+      <ul class="legend" id="legend"></ul>
+      <p class="callout" id="monetizeCallout"></p>
+      <p class="muted small">Projected from your answers and student averages. Not real earnings. Tap or hover a month for the detail.</p>
+      <div class="vh"><table id="chartTable"></table></div>
+    </div>
+
+    <div class="card">
+      <h3>All three scenarios</h3>
+      <p class="muted small">Same niche and uploads, so you see the range, not one number. Tap one to switch.</p>
+      <div class="scen" id="scen"></div>
+    </div>
+
+    <details class="card" id="advanced">
+      <summary>Fine-tune the numbers</summary>
+      <div class="field">
+        <div class="range-row"><label for="upw">Uploads per week</label><output id="upwOut" for="upw"></output></div>
+        <input type="range" id="upw" min="1" max="7" step="0.5">
+        <div class="hint" id="upwHint"></div>
+      </div>
+      <div class="field">
+        <label for="rpm">Override RPM (US$ per 1,000 views)</label>
+        <input type="number" id="rpm" inputmode="decimal" min="0.5" max="200" step="0.5">
+        <div class="hint" id="rpmHint"></div>
+      </div>
+    </details>
+
+    <div class="card bring">
+      <h3>Bring this to your call</h3>
+      <p id="bringText" class="muted"></p>
+      <div class="btns">
+        <button type="button" class="btn" id="copyBtn">Copy my link</button>
+        <button type="button" class="btn ghost" id="dlBtn">Download summary</button>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </div>
+    <p style="text-align:center"><button type="button" class="link-btn" id="restartBtn">Start the questions again</button></p>
+  </section>
+</main>
+
+<footer>
+  <p class="disclaimer" id="disclaimer"></p>
+</footer>
+
+<script>
+"use strict";
+/* ===== BEGIN CONFIG =====================================================================
+   ALL business data lives here. Edit values only; leave the logic below alone.
+   Every number is a PLACEHOLDER until marked otherwise. See README.md for how to update.
+   ========================================================================================= */
+const CONFIG = {
+  isPlaceholder: true,              // TODO: set false only once every number below is real
+  dataAsOf: "2026-12",              // shown in the footer
+  studentSampleSize: 0,             // TODO: how many student channels the averages come from; shown in footer
+  currency: { base: "USD", display: ["AUD", "USD"], audPerUsd: 1.52 }, // TODO: update rate; YouTube pays in USD
+  closerName: "Landon",             // TODO: confirm who runs the calls; shown in "Bring this to your call"
+
+  program: {
+    priceUsd: 7000,                 // TODO
+    showPrice: false,               // if false, never print the price; show payback in MONTHS only
+    lengthDays: 90,                 // TODO: 90 or 180
+    cmsCutPct: 10,                  // TODO: confirm the exact %
+    cmsCutAfterProgram: true,       // TODO: does the cut continue after the program?
+    cmsExplainer: "TODO: one line on what the CMS cut pays for (e.g. routing to high-RPM countries, protection if a channel has a problem)",
+    produceDuringProgram: "TODO: confirm, e.g. \"Included, with unlimited ElevenLabs voiceover\"",
+    keepsProduceAfter: "TODO",      // e.g. "Yes, at $X/month", shown in the costs panel
+    produceUsdPerMonthAfterProgram: null, // TODO: monthly Produce cost after the program in USD (0 if free). Subtracted from net after the program.
+    channelOwnership: "TODO",       // e.g. "100% yours"
+    preMonetizedChannel: false,     // TODO: true if every student gets a pre-monetized channel
+    guaranteeText: "TODO: one plain sentence, e.g. what counts as results, the time frame, refund or free coaching",
+    included: [                     // TODO: confirm wording
+      "Weekly 1-on-1 call with a coach who reviews your actual videos",
+      "Direct messages with Blake",
+      "A weekly action plan",
+      "The student community",
+      "The CMS (see the cut above)",
+    ],
+  },
+
+  // RPM ranges the prospect picks from (USD per 1,000 views, after YouTube's share, before the CMS cut).
+  // Prospects pick a RANGE, not a niche; the example niches are only there to show what fits each range.
+  // (The key is still called "niches" and the link parameter "niche", so existing code and links keep working.)
+  niches: [
+    { id: "high", label: "High RPM range",  rpm: { low: 10, typical: 18, high: 30 }, examples: ["Finance explainers"] },                                  // TODO
+    { id: "mid",  label: "Mid RPM range",   rpm: { low: 4,  typical: 7,  high: 14 }, examples: ["True crime / mysteries", "Sleep history", "Science & space"] }, // TODO
+    { id: "low",  label: "Lower RPM range", rpm: { low: 2,  typical: 4,  high: 9  }, examples: ["Sleep stories", "Study / ambience"] },                     // TODO
+  ],
+
+  // Views ramp: average channel views per MONTH at a baseline upload cadence,
+  // indexed by month since the first upload (month 1..12). Real student medians per scenario.
+  // The model scales these linearly with the user's chosen uploads per week.
+  // monetizedAfterWeeks: weeks from the first upload until the channel earns (students: usually 1-4 weeks).
+  ramp: {
+    baselineUploadsPerWeek: 3.5,
+    monetizationNote: "Our students usually get monetized within 1–4 weeks of their first upload.", // TODO: confirm with real data
+    scenarios: {
+      conservative: { monetizedAfterWeeks: 4, monthlyViews: [0, 5e3, 2e4, 6e4, 1.2e5, 2e5, 3e5, 4e5, 5e5, 6e5, 7e5, 8e5] }, // TODO
+      typical:      { monetizedAfterWeeks: 2, monthlyViews: [2e3, 2e4, 8e4, 2e5, 4e5, 6e5, 8e5, 1e6, 1.2e6, 1.4e6, 1.6e6, 1.8e6] }, // TODO
+      strong:       { monetizedAfterWeeks: 1, monthlyViews: [5e3, 6e4, 2.5e5, 6e5, 1e6, 1.5e6, 2e6, 2.5e6, 3e6, 3.3e6, 3.6e6, 4e6] }, // TODO
+    },
+  },
+
+  time: {
+    produceMinutesPerVideo: 30,      // TODO: confirm (25-35 quoted on calls)
+    extraHoursPerWeek: 2,            // TODO: weekly coaching call, uploading, titles, comments. Added to both sides.
+    manualHoursPerVideo: { low: 6, typical: 12, high: 20 }, // TODO: realistic DIY hours for a 2-8 hr ULF video
+  },
+
+  diy: {
+    // Monthly tool costs someone would pay to approximate Produce on their own. TODO: look up real current prices.
+    tools: [
+      { label: "AI voiceover (e.g. ElevenLabs)", usdPerMonth: 22 }, // TODO
+      { label: "Script AI",                      usdPerMonth: 20 }, // TODO
+      { label: "Video editor",                   usdPerMonth: 20 }, // TODO
+      { label: "Stock visuals / image gen",      usdPerMonth: 30 }, // TODO
+      { label: "Thumbnail tool",                 usdPerMonth: 13 }, // TODO
+    ],
+    // Assumption for going alone: monetization comes later. Shown as an editable assumption, not a fact.
+    monetizationDelayMonths: 3,     // TODO
+  },
+
+  // Shown at the bottom of every screen. While isPlaceholder is true it starts with "Demo data: not real student figures."
+  disclaimer:
+    "Disclaimer: these numbers are estimates based on student averages, not a guarantee of income. " +
+    "Your results depend on your niche, consistency and effort, and some people earn less or nothing.",
+};
+/* ===== END CONFIG ===== */
+
+/* ===== Pure calculation functions: an exact copy of calc.mjs (run `node sync-calc.mjs` after editing calc.mjs) ===== */
+// ===== BEGIN CALC =====
+const SCENARIOS = ["conservative", "typical", "strong"];
+const SCENARIO_RPM_KEY = { conservative: "low", typical: "typical", strong: "high" };
+const UPW_MIN = 1;
+const UPW_MAX = 7;
+const UPW_STEP = 0.5;
+const WEEKS_PER_MONTH = 4.33;
+const MONTHS = 12;
+
+function clamp(v, lo, hi) {
+  return Math.min(hi, Math.max(lo, v));
+}
+
+// Niche with the middle typical RPM. With an even count, take the lower of the two middles
+// (the more conservative default). Ties keep CONFIG order.
+function defaultNicheId(config) {
+  const sorted = config.niches
+    .map((n, i) => ({ id: n.id, rpm: n.rpm.typical, i }))
+    .sort((a, b) => a.rpm - b.rpm || a.i - b.i);
+  return sorted[Math.floor((sorted.length - 1) / 2)].id;
+}
+
+function defaultUploadsPerWeek(config) {
+  return clamp(config.ramp.baselineUploadsPerWeek, UPW_MIN, UPW_MAX);
+}
+
+// Read the query string into a complete, valid state. Anything invalid falls back to its default.
+function parseParams(search, config) {
+  const p = new URLSearchParams(search || "");
+  const num = (k) => {
+    const raw = p.get(k);
+    if (raw === null || raw.trim() === "") return null;
+    const n = Number(raw);
+    return Number.isFinite(n) ? n : null;
+  };
+  const ids = config.niches.map((n) => n.id);
+  const niche = ids.includes(p.get("niche")) ? p.get("niche") : defaultNicheId(config);
+
+  let upw = num("upw");
+  upw = upw === null ? defaultUploadsPerWeek(config) : clamp(Math.round(upw / UPW_STEP) * UPW_STEP, UPW_MIN, UPW_MAX);
+
+  const scenario = SCENARIOS.includes(p.get("scenario")) ? p.get("scenario") : "typical";
+
+  const curRaw = (p.get("cur") || "").toUpperCase();
+  const cur = config.currency.display.includes(curRaw) ? curRaw : config.currency.display[0];
+
+  const name = (p.get("name") || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 40);
+
+  const rpm = num("rpm");
+  const rate = num("rate");
+  const mh = num("mh");
+  const delay = num("delay");
+  return {
+    niche,
+    upw,
+    scenario,
+    cur,
+    name,
+    rpm: rpm !== null && rpm > 0 && rpm <= 200 ? rpm : null,
+    rate: rate !== null && rate > 0 && rate <= 1000 ? rate : null,
+    mh: mh !== null && mh > 0 ? clamp(mh, 0.5, 60) : null,
+    delay: delay !== null && delay >= 0 ? clamp(Math.round(delay), 0, 11) : null,
+  };
+}
+
+// Which quiz questions the link already answers (a key counts only if present and valid).
+function answeredFromParams(search, config) {
+  const p = new URLSearchParams(search || "");
+  const n = Number(p.get("upw"));
+  return {
+    niche: config.niches.some((x) => x.id === p.get("niche")),
+    upw: p.get("upw") !== null && p.get("upw").trim() !== "" && Number.isFinite(n),
+    scenario: SCENARIOS.includes(p.get("scenario")),
+    cur: config.currency.display.includes((p.get("cur") || "").toUpperCase()),
+  };
+}
+
+// State back to a query string (no leading "?"). Optional fields only appear when set.
+function serializeParams(state) {
+  const p = new URLSearchParams();
+  p.set("niche", state.niche);
+  p.set("upw", String(state.upw));
+  p.set("scenario", state.scenario);
+  p.set("cur", state.cur);
+  if (state.name) p.set("name", state.name);
+  for (const k of ["rpm", "rate", "mh", "delay"]) if (state[k] !== null && state[k] !== undefined) p.set(k, String(state[k]));
+  return p.toString();
+}
+
+// Program length in whole months (90 days -> 3, 180 days -> 6).
+function programMonths(config) {
+  return Math.ceil(config.program.lengthDays / 30);
+}
+
+function findNiche(config, nicheId) {
+  return config.niches.find((n) => n.id === nicheId) || config.niches.find((n) => n.id === defaultNicheId(config));
+}
+
+// USD per 1,000 views. Conservative uses the niche's low RPM, typical its typical, strong its high.
+function rpmFor(config, nicheId, scenario, overrideRpm) {
+  if (overrideRpm !== null && overrideRpm !== undefined && overrideRpm > 0) return overrideRpm;
+  return findNiche(config, nicheId).rpm[SCENARIO_RPM_KEY[scenario]];
+}
+
+function uploadScale(config, upw) {
+  return upw / config.ramp.baselineUploadsPerWeek;
+}
+
+function produceHoursPerWeek(config, upw) {
+  return (upw * config.time.produceMinutesPerVideo) / 60;
+}
+
+// Total weekly hours with the program: Produce time plus the fixed weekly extras.
+function programHoursPerWeek(config, upw) {
+  return produceHoursPerWeek(config, upw) + (config.time.extraHoursPerWeek || 0);
+}
+
+function manualHoursPerWeek(config, upw, manualHoursPerVideo) {
+  return upw * manualHoursPerVideo + (config.time.extraHoursPerWeek || 0);
+}
+
+// First month (1-based) whose cumulative total reaches the cost, or null.
+function paybackMonth(cumulative, cost) {
+  for (let i = 0; i < cumulative.length; i++) if (cumulative[i] >= cost) return i + 1;
+  return null;
+}
+
+function effectiveHourly(netUsd, hoursPerWeek) {
+  if (!(hoursPerWeek > 0)) return null;
+  return netUsd / (hoursPerWeek * WEEKS_PER_MONTH);
+}
+
+// Share of month m (1-based) that falls after monetization, which happens `weeks` weeks after
+// the first upload. 0 = not monetized at all that month, 1 = monetized the whole month.
+function monetizedFraction(m, weeks) {
+  return clamp(m - weeks / WEEKS_PER_MONTH, 0, 1);
+}
+
+// The month (1-based) in which monetization lands, or null if after month 12.
+function monetizedMonth(weeks) {
+  const m = Math.floor(weeks / WEEKS_PER_MONTH) + 1;
+  return m <= MONTHS ? m : null;
+}
+
+// Average views per video so far: total views to date / videos uploaded to date.
+// Views scale linearly with uploads, so this doesn't depend on upload cadence.
+function viewsPerVideo(config, scenario, month) {
+  const v = config.ramp.scenarios[scenario].monthlyViews.slice(0, month).reduce((s, x) => s + x, 0);
+  return v / (config.ramp.baselineUploadsPerWeek * WEEKS_PER_MONTH * month);
+}
+
+// The program projection, months 1..12, all money in USD.
+// inp: { niche, upw, scenario, rpm (override or null) }
+function project(config, inp) {
+  const sc = config.ramp.scenarios[inp.scenario];
+  const scale = uploadScale(config, inp.upw);
+  const rpm = rpmFor(config, inp.niche, inp.scenario, inp.rpm);
+  const pm = programMonths(config);
+  const pre = config.program.preMonetizedChannel === true;
+  const weeks = pre ? 0 : sc.monetizedAfterWeeks;
+  const cmsPct = config.program.cmsCutPct;
+  const produceAfter = Number(config.program.produceUsdPerMonthAfterProgram) || 0;
+  const months = [];
+  let cum = 0;
+  let cumViews = 0;
+  for (let m = 1; m <= MONTHS; m++) {
+    const views = (sc.monthlyViews[m - 1] || 0) * scale;
+    cumViews += views;
+    const fraction = monetizedFraction(m, weeks);
+    const grossUsd = (views / 1000) * rpm * fraction;
+    const cmsApplies = config.program.cmsCutAfterProgram === true || m <= pm;
+    const cmsUsd = cmsApplies ? (grossUsd * cmsPct) / 100 : 0;
+    const produceUsd = m > pm ? produceAfter : 0;
+    const netUsd = grossUsd - cmsUsd - produceUsd;
+    cum += netUsd;
+    months.push({ m, views, rpm, monetized: fraction > 0, monetizedFraction: fraction, grossUsd, cmsUsd, produceUsd, netUsd, cumulativeNetUsd: cum, cumulativeViews: cumViews });
+  }
+  const first = months.find((x) => x.grossUsd > 0);
+  const hoursPerWeek = programHoursPerWeek(config, inp.upw);
+  const last = months[MONTHS - 1];
+  return {
+    months,
+    rpm,
+    scale,
+    programMonths: pm,
+    monetizedAfterWeeks: weeks,
+    monetizedMonth: monetizedMonth(weeks),
+    viewsPerVideo12: viewsPerVideo(config, inp.scenario, MONTHS),
+    firstRevenueMonth: first ? first.m : null,
+    paybackMonth: paybackMonth(months.map((x) => x.cumulativeNetUsd), config.program.priceUsd),
+    hoursPerWeek,
+    month12: last,
+    hourlyUsd12: last.grossUsd > 0 ? effectiveHourly(last.netUsd, hoursPerWeek) : null,
+  };
+}
+
+function diyToolsUsdPerMonth(config) {
+  return config.diy.tools.reduce((s, t) => s + t.usdPerMonth, 0);
+}
+
+// Going alone: the same ramp and RPM, shifted `delay` months later, no CMS cut,
+// no pre-monetized channel, and the DIY tool bill every month.
+// inp: { niche, upw, scenario, rpm, mh (manual hours per video), delay }
+function diyProject(config, inp) {
+  const sc = config.ramp.scenarios[inp.scenario];
+  const scale = uploadScale(config, inp.upw);
+  const rpm = rpmFor(config, inp.niche, inp.scenario, inp.rpm);
+  const delay = inp.delay === null || inp.delay === undefined ? config.diy.monetizationDelayMonths : inp.delay;
+  const mh = inp.mh === null || inp.mh === undefined ? config.time.manualHoursPerVideo.typical : inp.mh;
+  const toolsUsd = diyToolsUsdPerMonth(config);
+  const months = [];
+  let cum = 0;
+  for (let m = 1; m <= MONTHS; m++) {
+    const src = m - delay;
+    const views = src >= 1 ? (sc.monthlyViews[src - 1] || 0) * scale : 0;
+    const revenueUsd = src >= 1 ? (views / 1000) * rpm * monetizedFraction(src, sc.monetizedAfterWeeks) : 0;
+    const netUsd = revenueUsd - toolsUsd;
+    cum += netUsd;
+    months.push({ m, views, revenueUsd, toolsUsd, netUsd, cumulativeNetUsd: cum });
+  }
+  const first = months.find((x) => x.revenueUsd > 0);
+  return {
+    months,
+    delay,
+    manualHoursPerVideo: mh,
+    toolsUsd,
+    hoursPerWeek: manualHoursPerWeek(config, inp.upw, mh),
+    firstRevenueMonth: first ? first.m : null,
+    month12: months[MONTHS - 1],
+  };
+}
+
+// Twelve-month positions for the side-by-side. rateUsd (value of an hour, USD) is optional.
+function compare(config, prog, diy, rateUsd) {
+  const programPosUsd = prog.month12.cumulativeNetUsd - config.program.priceUsd;
+  const diyPosUsd = diy.month12.cumulativeNetUsd;
+  const out = {
+    programPosUsd,
+    diyPosUsd,
+    diyAheadOnDollars: diyPosUsd > programPosUsd,
+    dollarGapUsd: Math.abs(diyPosUsd - programPosUsd),
+    hoursSavedPerWeek: diy.hoursPerWeek - prog.hoursPerWeek,
+    overFullTime: diy.hoursPerWeek > 40,
+    withTime: null,
+  };
+  if (rateUsd > 0) {
+    const progTime = prog.hoursPerWeek * WEEKS_PER_MONTH * MONTHS * rateUsd;
+    const diyTime = diy.hoursPerWeek * WEEKS_PER_MONTH * MONTHS * rateUsd;
+    const p = programPosUsd - progTime;
+    const d = diyPosUsd - diyTime;
+    out.withTime = {
+      programTimeUsdPerMonth: prog.hoursPerWeek * WEEKS_PER_MONTH * rateUsd,
+      diyTimeUsdPerMonth: diy.hoursPerWeek * WEEKS_PER_MONTH * rateUsd,
+      programPosUsd: p,
+      diyPosUsd: d,
+      diyAhead: d > p,
+      gapUsd: Math.abs(d - p),
+    };
+  }
+  return out;
+}
+
+// ---- Currency and display rounding ----
+
+function fromUsd(usd, cur, config) {
+  return cur === config.currency.base ? usd : usd * config.currency.audPerUsd;
+}
+
+function toUsd(amount, cur, config) {
+  return cur === config.currency.base ? amount : amount / config.currency.audPerUsd;
+}
+
+// Whole dollars; anything of $1,000 or more to the nearest $10. Never cents.
+function roundMoney(x) {
+  const a = Math.abs(x);
+  const r = a >= 1000 ? Math.round(a / 10) * 10 : Math.round(a);
+  return r === 0 ? 0 : Math.sign(x) * r;
+}
+
+function currencyPrefix(cur) {
+  return cur === "AUD" ? "A$" : cur === "USD" ? "US$" : cur + " ";
+}
+
+function formatMoney(usd, cur, config) {
+  const v = roundMoney(fromUsd(usd, cur, config));
+  return (v < 0 ? "−" : "") + currencyPrefix(cur) + Math.abs(v).toLocaleString("en-US");
+}
+
+// Compact money for chart axes: A$900, A$12K, A$1.2M.
+function formatMoneyShort(usd, cur, config) {
+  const v = fromUsd(usd, cur, config);
+  const a = Math.abs(v);
+  const sign = v < 0 ? "−" : "";
+  const pre = currencyPrefix(cur);
+  if (a >= 1e6) return sign + pre + +(a / 1e6).toFixed(1) + "M";
+  if (a >= 1e3) return sign + pre + +(a / 1e3).toFixed(a >= 1e4 ? 0 : 1) + "K";
+  return sign + pre + Math.round(a);
+}
+
+// Views to two significant figures: 18,400 -> "18K", 1,840,000 -> "1.8M".
+function formatViews(v) {
+  if (v <= 0) return "0";
+  const r = Number(v.toPrecision(2));
+  if (r >= 1e6) return +(r / 1e6).toFixed(1) + "M";
+  if (r >= 1e3) return +(r / 1e3).toFixed(1) + "K";
+  return String(r);
+}
+
+// Hours to the nearest half hour.
+function formatHours(h) {
+  return String(Math.round(h * 2) / 2);
+}
+
+function uploadsLabel(upw) {
+  if (upw === 1) return "once a week";
+  if (upw === 2) return "twice a week";
+  if (upw === 3.5) return "every second day";
+  if (upw === 7) return "every day";
+  return upw + " a week";
+}
+
+// ---- CONFIG checks (shown on the page so a bad edit is noticed) ----
+
+const BANNED_WORDS = /\b(guaranteed|passive|easy|risk-free)\b/i;
+
+function validateConfig(config) {
+  const errs = [];
+  const sc = config.ramp && config.ramp.scenarios;
+  if (!sc || !SCENARIOS.every((s) => sc[s])) errs.push("ramp.scenarios needs conservative, typical and strong.");
+  else {
+    for (const s of SCENARIOS) {
+      const v = sc[s].monthlyViews;
+      if (!Array.isArray(v) || v.length !== MONTHS || !v.every((x) => Number.isFinite(x) && x >= 0))
+        errs.push(`ramp.scenarios.${s}.monthlyViews must be 12 numbers, 0 or more.`);
+      if (!(sc[s].monetizedAfterWeeks >= 0 && sc[s].monetizedAfterWeeks <= 52))
+        errs.push(`ramp.scenarios.${s}.monetizedAfterWeeks must be 0 to 52.`);
+    }
+    for (let i = 0; i < MONTHS && !errs.length; i++) {
+      const c = sc.conservative.monthlyViews[i], t = sc.typical.monthlyViews[i], st = sc.strong.monthlyViews[i];
+      if (!(c <= t && t <= st)) errs.push(`Month ${i + 1} views must be conservative ≤ typical ≤ strong.`);
+    }
+    if (!errs.length && !(sc.conservative.monetizedAfterWeeks >= sc.typical.monetizedAfterWeeks && sc.typical.monetizedAfterWeeks >= sc.strong.monetizedAfterWeeks))
+      errs.push("monetizedAfterWeeks must be conservative ≥ typical ≥ strong (slower scenarios monetize later).");
+  }
+  if (!config.niches || !config.niches.length) errs.push("niches is empty.");
+  const seen = new Set();
+  for (const n of config.niches || []) {
+    if (seen.has(n.id)) errs.push(`Duplicate niche id "${n.id}".`);
+    seen.add(n.id);
+    if (!(n.rpm && n.rpm.low > 0 && n.rpm.low <= n.rpm.typical && n.rpm.typical <= n.rpm.high))
+      errs.push(`Niche "${n.id}" RPM must be 0 < low ≤ typical ≤ high.`);
+  }
+  if (!(config.ramp && config.ramp.baselineUploadsPerWeek > 0)) errs.push("ramp.baselineUploadsPerWeek must be above 0.");
+  if (!(config.program.cmsCutPct >= 0 && config.program.cmsCutPct < 100)) errs.push("program.cmsCutPct must be 0 to 99.");
+  if (!(config.program.priceUsd > 0)) errs.push("program.priceUsd must be above 0.");
+  if (!(config.currency.audPerUsd > 0)) errs.push("currency.audPerUsd must be above 0.");
+  for (const [k, v] of Object.entries(config.program)) {
+    if (typeof v === "string" && BANNED_WORDS.test(v)) errs.push(`program.${k} uses a word the compliance rules ban (see BANNED_WORDS).`);
+  }
+  if (BANNED_WORDS.test(config.disclaimer)) errs.push("disclaimer uses a banned word.");
+  return errs;
+}
+
+function isTodo(v) {
+  return typeof v === "string" && /^\s*TODO/i.test(v);
+}
+// ===== END CALC =====
+
+/* ===== Page code (DOM) ===== */
+(function () {
+  const C = CONFIG;
+  const P = C.program;
+  const $ = (id) => document.getElementById(id);
+  const SC_LABEL = { conservative: "Conservative", typical: "Typical", strong: "Strong" };
+  const SC_LEAD = {
+    conservative: "Slower-growing student channels.",
+    typical: "The middle student channel.",
+    strong: "Faster-growing student channels. Fewer students get here.",
+  };
+  const UPW_CHOICES = [1, 2, 3.5, 5, 7];
+  const KEYS = ["upw", "niche", "scenario", "cur"];
+  const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+
+  let state = parseParams(location.search, C);
+  let answered = Object.assign({ goal: false }, answeredFromParams(location.search, C));
+  let view = "intro";
+  let qIndex = 0;
+  let editing = false; // came to a question from the results page
+  let goal = null; // answer to "what kind of niche"; only steers the next question, not stored in the link
+  let R = null;
+  const dash = { metric: "cum", range: 12 }; // dashboard view only; not stored in the link
+  const CADENCE = [1, 2, 3.5, 4, 5, 7];
+
+  const money = (usd) => formatMoney(usd, state.cur, C);
+  const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const monthYear = (s) => {
+    const [y, m] = String(s).split("-").map(Number);
+    return m ? new Date(Date.UTC(y, m - 1, 1)).toLocaleString("en-AU", { month: "long", year: "numeric", timeZone: "UTC" }) : s;
+  };
+  const rpmRange = (n) => currencyPrefix(state.cur) + roundMoney(fromUsd(n.rpm.low, state.cur, C)) + "–" + roundMoney(fromUsd(n.rpm.high, state.cur, C));
+  const weeksText = (w) => (w === 0 ? "from day one" : "in about " + plural(Math.round(w * 10) / 10, "week"));
+
+  function h(tag, attrs, ...kids) {
+    const e = document.createElement(tag);
+    for (const k in attrs || {}) {
+      if (attrs[k] === null || attrs[k] === undefined) continue;
+      if (k === "class") e.className = attrs[k];
+      else if (k.startsWith("on")) e.addEventListener(k.slice(2), attrs[k]);
+      else e.setAttribute(k, attrs[k]);
+    }
+    for (const k of kids.flat(Infinity)) if (k !== null && k !== undefined && k !== false) e.append(k instanceof Node ? k : String(k));
+    return e;
+  }
+  const todoChip = () => h("span", { class: "todo", title: "Still needs real data" }, "[TODO]");
+  const val = (v) => (isTodo(v) ? todoChip() : v);
+
+  function track(event, data) {
+    const dl = window.dataLayer;
+    if (dl && typeof dl.push === "function") dl.push(Object.assign({ event }, data || {}));
+  }
+
+  /* ---------- Questions ---------- */
+  function scenarioDetail(s) {
+    const pre = P.preMonetizedChannel === true;
+    const w = pre ? 0 : C.ramp.scenarios[s].monetizedAfterWeeks;
+    return SC_LEAD[s] + " Monetized " + weeksText(w) + ", about " + formatViews(viewsPerVideo(C, s, 12)) +
+      " views per video across year one, and the niche's " + SCENARIO_RPM_KEY[s] + " RPM.";
+  }
+  const QUESTIONS = [
+    {
+      key: "upw",
+      title: () => "How many videos can you upload a week?",
+      sub: () => "Each video takes about " + C.time.produceMinutesPerVideo + " minutes in Produce. Pick what you could keep up every week, alongside work.",
+      options: () => UPW_CHOICES.map((v) => ({
+        value: v, label: cap(uploadsLabel(v)), detail: v === 3.5 ? "3–4 videos a week" : null,
+        side: "≈ " + formatHours(programHoursPerWeek(C, v)) + " hrs", sideSub: "a week",
+      })),
+    },
+    {
+      key: "goal",
+      title: () => "What kind of niche do you want?",
+      sub: () => "There's no wrong answer. The niches that pay most per view aren't always the ones you'll stick with.",
+      options: () => [
+        { value: "money", label: "The highest RPM I can get", detail: "Money first. The topic matters less to you." },
+        { value: "balance", label: "Something I enjoy that still pays decently", detail: "A topic you like, with a solid RPM." },
+        { value: "enjoy", label: "Something I just enjoy", detail: "You don't mind what it pays. Enjoying it makes it easier to keep going." },
+      ],
+    },
+    {
+      key: "niche",
+      title: () => "What RPM range do you want to go for?",
+      sub: () => ({
+        money: "You want the highest RPM, so the high range is marked. ",
+        balance: "You want something you enjoy that still pays decently, so the mid range is marked. ",
+        enjoy: "You mostly want to enjoy it, so pick the range your idea fits in. ",
+      }[goal] || "") + "The niches are only examples. If your idea isn't listed, pick the range it's closest to, or “Not sure yet”, and ask about it on your call.",
+      options: () => {
+        const suggested = { money: "high", balance: "mid" }[goal];
+        const ranges = C.niches.slice().sort((a, b) => b.rpm.typical - a.rpm.typical).map((n) => ({
+          value: n.id, label: n.label, badge: n.id === suggested ? "Suggested" : null,
+          detail: "Usually " + rpmRange(n) + " per 1,000 views. For example: " + (n.examples || []).join(", "),
+          side: money(n.rpm.typical), sideSub: "typical RPM",
+        }));
+        if (suggested) ranges.sort((a, b) => (b.value === suggested) - (a.value === suggested));
+        ranges.push({ value: defaultNicheId(C), notSure: true, label: "Not sure yet", detail: "We'll use the middle range. You can change it on the results page." });
+        return ranges;
+      },
+    },
+    {
+      key: "scenario",
+      title: () => "Which scenario do you want to see?",
+      sub: () => "Each one is based on how real student channels have grown. You can switch any time on the next page.",
+      options: () => SCENARIOS.map((s) => ({ value: s, label: SC_LABEL[s], badge: s === "typical" ? "Start here" : null, detail: scenarioDetail(s) })),
+    },
+    {
+      key: "cur",
+      title: () => "Which currency should we show?",
+      sub: () => "YouTube pays in US dollars. We convert at A$" + C.currency.audPerUsd + " per US$1.",
+      options: () => C.currency.display.map((c) => ({
+        value: c, label: c === "AUD" ? "Australian dollars (A$)" : c === "USD" ? "US dollars (US$)" : c,
+        detail: c === "USD" ? "What YouTube pays in" : null,
+      })),
+    },
+  ];
+
+  function show(next) {
+    view = next;
+    for (const id of ["intro", "quiz", "results"]) $(id).hidden = id !== next;
+    $("topNote").textContent = next === "results" ? "Estimate, not a guarantee" : "Takes about a minute";
+    $("wordmark").innerHTML = next === "results"
+      ? '<svg class="play" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="6" fill="#5fd49a"/><path d="M11 5.5v9l8-4.5z" fill="#03110a"/></svg>Your YouTube channel <i>projected</i>'
+      : 'Produce <i>channel calculator</i>';
+    window.scrollTo(0, 0);
+  }
+  function focusEl(id) { const e = $(id); if (e) e.focus({ preventScroll: true }); }
+
+  function renderQuestion() {
+    const q = QUESTIONS[qIndex];
+    $("progText").textContent = "Question " + (qIndex + 1) + " of " + QUESTIONS.length;
+    $("progFill").style.width = ((qIndex + 1) / QUESTIONS.length) * 100 + "%";
+    $("qTitle").textContent = q.title();
+    $("qSub").textContent = q.sub();
+    $("qOptions").replaceChildren(...q.options().map((o) => {
+      const pressed = !o.notSure && answered[q.key] && (q.key === "goal" ? goal : state[q.key]) === o.value;
+      return h("button", { type: "button", class: "opt", "aria-pressed": String(!!pressed), onclick: () => choose(q.key, o.value) },
+        h("span", { class: "main" },
+          h("span", { class: "t" }, o.label, o.badge ? h("span", { class: "badge" }, o.badge) : null),
+          o.detail ? h("span", { class: "d" }, o.detail) : null),
+        o.side ? h("span", { class: "side" }, o.side, o.sideSub ? h("small", null, o.sideSub) : null) : null);
+    }));
+    $("backBtn").textContent = editing ? "← Back to my estimate" : "← Back";
+  }
+
+  function goQuestion(i, isEdit) {
+    qIndex = i;
+    editing = !!isEdit;
+    show("quiz");
+    renderQuestion();
+    focusEl("qTitle");
+  }
+
+  function choose(key, value) {
+    if (key === "goal") goal = value;
+    else state = parseParams(serializeParams(Object.assign({}, state, { [key]: value })), C);
+    answered[key] = true;
+    track("calc_answer", { question: key, value });
+    writeUrl();
+    const next = QUESTIONS.findIndex((q, i) => i > qIndex && !answered[q.key]);
+    if (!editing && next !== -1) return goQuestion(next);
+    if (editing && key === "goal") return goQuestion(QUESTIONS.findIndex((q) => q.key === "niche"), true);
+    const firstOpen = QUESTIONS.findIndex((q) => !answered[q.key]);
+    if (firstOpen !== -1) return goQuestion(firstOpen);
+    if (!editing) track("calc_complete", Object.assign({}, state));
+    showResults();
+  }
+
+  function showResults() {
+    editing = false;
+    show("results");
+    update();
+    focusEl("heading");
+  }
+
+  function writeUrl() {
+    const p = new URLSearchParams(serializeParams(state));
+    for (const k of KEYS) if (!answered[k]) p.delete(k);
+    const qs = p.toString();
+    try { history.replaceState(null, "", (qs ? "?" + qs : location.pathname) + location.hash); } catch (e) { /* some embeds block this */ }
+  }
+
+  /* ---------- Fine-tune controls ---------- */
+  function buildControls() {
+    $("startBtn").addEventListener("click", () => {
+      track("calc_start");
+      const first = QUESTIONS.findIndex((q) => !answered[q.key]);
+      first === -1 ? showResults() : goQuestion(first);
+    });
+    $("backBtn").addEventListener("click", () => {
+      if (editing) return showResults();
+      if (qIndex === 0) { show("intro"); return focusEl("introH"); }
+      goQuestion(qIndex - 1);
+    });
+    $("restartBtn").addEventListener("click", () => {
+      answered = { upw: false, goal: false, niche: false, scenario: false, cur: false };
+      goal = null;
+      writeUrl();
+      goQuestion(0);
+    });
+    $("upw").addEventListener("input", (e) => set({ upw: Number(e.target.value) }));
+    for (const k of ["rpm"]) {
+      const inp = $(k);
+      inp.addEventListener("input", () => set({ [k]: inp.value === "" ? null : Number(inp.value) }, true));
+      inp.addEventListener("change", () => { inp.value = state[k] === null ? "" : state[k]; });
+    }
+    $("advanced").addEventListener("toggle", (e) => { if (e.target.open) track("calc_advanced_open"); });
+    $("copyBtn").addEventListener("click", copyLink);
+    $("dlBtn").addEventListener("click", downloadPng);
+  }
+
+  // Merge, then normalise through the same parser the URL uses, so every path validates the same way.
+  function set(patch, typing) {
+    if ("cur" in patch && state.rate !== null) patch.rate = Math.round(fromUsd(toUsd(state.rate, state.cur, C), patch.cur, C));
+    state = parseParams(serializeParams(Object.assign({}, state, patch)), C);
+    update(typing);
+  }
+
+  function syncControls(typing) {
+    $("upw").value = state.upw;
+    if (!typing) for (const k of ["rpm"]) $(k).value = state[k] === null ? "" : state[k];
+  }
+
+  /* ---------- Results ---------- */
+  let changeTimer = null;
+  function update(typing) {
+    const inp = { niche: state.niche, upw: state.upw, scenario: state.scenario, rpm: state.rpm, mh: state.mh, delay: state.delay };
+    const prog = project(C, inp);
+    R = { prog, all: SCENARIOS.map((s) => [s, project(C, Object.assign({}, inp, { scenario: s }))]) };
+
+    syncControls(typing);
+    renderHints();
+    renderHeadline();
+    renderDashboard();
+    renderChart();
+    renderScenarios();
+    renderFooter();
+    writeUrl();
+    clearTimeout(changeTimer);
+    changeTimer = setTimeout(() => track("calc_change", Object.assign({}, state)), 1000);
+  }
+
+  function renderHints() {
+    const n = findNiche(C, state.niche), key = SCENARIO_RPM_KEY[state.scenario];
+    $("upwOut").textContent = cap(uploadsLabel(state.upw));
+    $("upwHint").textContent = "≈ " + formatHours(produceHoursPerWeek(C, state.upw)) + " hours a week in Produce, plus about " +
+      formatHours(C.time.extraHoursPerWeek) + " for your coaching call, uploads and admin.";
+    $("rpm").placeholder = n.rpm[key];
+    $("rpmHint").textContent = "Leave empty to use the niche's " + key + " RPM (US$" + n.rpm[key] + "). If set, it applies to all three scenarios.";
+  }
+
+  function hoursText() {
+    let s = "≈ " + formatHours(R.prog.hoursPerWeek) + " hours a week";
+    if (R.prog.hourlyUsd12 !== null) s += " · about " + money(R.prog.hourlyUsd12) + " per hour of work";
+    return s;
+  }
+  const settingsText = () =>
+    findNiche(C, state.niche).label + " · uploading " + uploadsLabel(state.upw) + " · " + SC_LABEL[state.scenario] + " scenario · RPM " +
+    money(R.prog.rpm) + (state.rpm !== null ? " (your override)" : "");
+
+  function renderHeadline() {
+    $("heading").textContent = state.name ? state.name + ", here's what your channel could look like" : "Here's what your channel could look like";
+    const n = findNiche(C, state.niche);
+    $("answerChips").replaceChildren(...[
+      ["upw", cap(uploadsLabel(state.upw))], ["goal", n.label], ["scenario", SC_LABEL[state.scenario]], ["cur", state.cur],
+    ].map(([k, label]) => h("button", { type: "button", class: "chip", "aria-label": label + ". Change", onclick: () => goQuestion(QUESTIONS.findIndex((q) => q.key === k), true) }, label, h("span", { "aria-hidden": "true" }, "Change"))));
+    const p = R.prog;
+    $("m12").textContent = money(p.month12.netUsd);
+    $("notGuarantee").textContent = "Estimate, not a guarantee. After the " + P.cmsCutPct + "% CMS cut, before tax.";
+    $("bringText").textContent = "Screenshot this or copy your link. " + C.closerName + " will go through your numbers with you on the call.";
+    const stat = (label, value, sub, cls) => h("div", { class: "stat " + (cls || "") }, h("span", null, label), h("b", null, value), sub ? h("em", null, sub) : null);
+    $("stats").replaceChildren(
+      stat("Monetized", p.monetizedAfterWeeks === 0 ? "Day one" : "~Week " + Math.round(p.monetizedAfterWeeks * 10) / 10, "after your first upload", "good"),
+      stat("Your time", "≈ " + formatHours(p.hoursPerWeek) + " hrs", p.hourlyUsd12 !== null ? "a week · ~" + money(p.hourlyUsd12) + "/hr" : "a week"),
+      stat("Views per video", "≈ " + formatViews(p.viewsPerVideo12), "average, year one")
+    );
+  }
+
+  /* ---------- Chart: one geometry, drawn to SVG on screen and to canvas for the PNG ---------- */
+  function colors() {
+    const cs = getComputedStyle(document.documentElement);
+    const g = (n) => cs.getPropertyValue("--" + n).trim();
+    return { bg: g("bg"), surface: g("surface"), fg: g("fg"), muted: g("muted"), border: g("border"), accent: g("accent"), line: g("line"), band: g("band"), good: g("good"), warn: g("warn") };
+  }
+  function niceStep(range, n) {
+    const raw = range / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag;
+    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * mag;
+  }
+
+  const METRICS = {
+    cum: { label: "Total earned", sub: (n) => "months 1–" + n, val: (m) => m.cumulativeNetUsd, money: true, legend: "Total earned so far" },
+    net: { label: "Revenue", sub: (n) => "in month " + n, val: (m) => m.netUsd, money: true, legend: "Revenue per month" },
+    views: { label: "Views", sub: (n) => "in month " + n, val: (m) => m.views, money: false, legend: "Views per month" },
+  };
+
+  function chartGeometry(proj, W, H, col, f, metric, range) {
+    const M = METRICS[metric];
+    const ms = proj.months.slice(0, range);
+    const pad = { l: f * 4.4, r: f * 1.2, t: f * 2.4, b: f * 3.4 };
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+    const d = (v) => (M.money ? fromUsd(v, state.cur, C) : v);
+    let hi = Math.max(0, ...ms.map(M.val));
+    if (metric === "cum" && P.showPrice) hi = Math.max(hi, P.priceUsd);
+    const lo = Math.min(0, ...ms.map(M.val));
+    const step = niceStep(d(hi) - d(lo) || 1, 4);
+    const top = Math.ceil(d(hi) / step) * step || step, bot = Math.floor(d(lo) / step) * step;
+    const yv = (v) => pad.t + (ph * (top - v)) / (top - bot);
+    const y = (v) => yv(d(v));
+    const band = pw / range;
+    const x = (m) => pad.l + band * (m - 1);
+    const cx = (m) => x(m) + band / 2;
+    const out = [];
+    const text = (tx, ty, s, o) => out.push(Object.assign({ t: "text", x: tx, y: ty, s, size: f, fill: col.muted, anchor: "start" }, o));
+    const tw = (s) => s.length * f * 0.56;
+
+    // Building period, up to the monetization point
+    const wk = proj.monetizedAfterWeeks, wm = wk / WEEKS_PER_MONTH;
+    const xm = pad.l + band * Math.min(range, wm);
+    if (wk > 0) out.push({ t: "rect", x: pad.l, y: pad.t, w: xm - pad.l, h: ph, fill: col.band });
+    for (let v = bot; v <= top + step / 1e6; v += step) {
+      const yy = yv(v);
+      out.push({ t: "line", x1: pad.l, y1: yy, x2: W - pad.r, y2: yy, stroke: col.border, w: v === 0 ? 1.5 : 1 });
+      text(pad.l - f * 0.4, yy + f * 0.35, M.money ? formatMoneyShort(toUsd(v, state.cur, C), state.cur, C) : formatViews(v), { anchor: "end" });
+    }
+    const every = band >= f * 2.2 ? 1 : 2;
+    for (const m of ms) if ((m.m - 1) % every === 0 || m.m === range) text(cx(m.m), H - pad.b + f * 1.3, m.m, { anchor: "middle" });
+    text(pad.l + pw / 2, H - f * 0.4, "Month since first upload", { anchor: "middle" });
+
+    // Area line for the chosen metric
+    const pts = ms.map((m) => [cx(m.m), y(M.val(m))]);
+    const y0 = y(0);
+    out.push({ t: "area", pts: [[pts[0][0], y0], ...pts, [pts[pts.length - 1][0], y0]], fill: col.accent, opacity: 0.16 });
+    out.push({ t: "poly", pts, stroke: col.accent, w: 3 });
+    for (const [px, py] of pts) out.push({ t: "dot", x: px, y: py, r: f * 0.26, fill: col.accent });
+
+    // Monetized marker
+    if (wm < range) {
+      out.push({ t: "line", x1: xm, y1: pad.t, x2: xm, y2: pad.t + ph, stroke: col.good, w: 2 });
+      const lbl = wk === 0 ? "Monetized from day one" : "Monetized · week " + Math.round(wk * 10) / 10;
+      const right = xm + f * 0.4 + tw(lbl) < W - pad.r;
+      text(right ? xm + f * 0.4 : xm - f * 0.4, pad.t + f * 1.2, lbl, { anchor: right ? "start" : "end", fill: col.good, weight: 700 });
+    }
+    // Program cost line, only when the price is shown
+    if (metric === "cum" && P.showPrice) {
+      const yp = y(P.priceUsd);
+      out.push({ t: "line", x1: pad.l, y1: yp, x2: W - pad.r, y2: yp, stroke: col.fg, w: 1.5, dash: [6, 5] });
+      text(W - pad.r, yp - f * 0.45, "Program cost", { anchor: "end", fill: col.fg });
+    }
+    return { prims: out, x, band, pad, ph };
+  }
+
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  function toSvg(prims) {
+    return prims.map((p) => {
+      if (p.t === "rect") return `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="2" fill="${p.fill}"/>`;
+      if (p.t === "line") return `<line x1="${p.x1}" y1="${p.y1}" x2="${p.x2}" y2="${p.y2}" stroke="${p.stroke}" stroke-width="${p.w}"${p.dash ? ` stroke-dasharray="${p.dash.join(" ")}"` : ""}/>`;
+      if (p.t === "area") return `<polygon points="${p.pts.map((q) => q.join(",")).join(" ")}" fill="${p.fill}" fill-opacity="${p.opacity}"/>`;
+      if (p.t === "poly") return `<polyline points="${p.pts.map((q) => q.join(",")).join(" ")}" fill="none" stroke="${p.stroke}" stroke-width="${p.w}" stroke-linejoin="round"/>`;
+      if (p.t === "dot") return `<circle cx="${p.x}" cy="${p.y}" r="${p.r}" fill="${p.fill}"/>`;
+      return `<text x="${p.x}" y="${p.y}" font-size="${p.size}" fill="${p.fill}" text-anchor="${p.anchor}"${p.weight ? ` font-weight="${p.weight}"` : ""}>${esc(p.s)}</text>`;
+    }).join("");
+  }
+  function toCanvas(ctx, prims, ox, oy) {
+    ctx.save();
+    ctx.translate(ox, oy);
+    for (const p of prims) {
+      ctx.setLineDash(p.dash || []);
+      if (p.t === "rect") { ctx.fillStyle = p.fill; ctx.fillRect(p.x, p.y, p.w, p.h); }
+      else if (p.t === "line") { ctx.strokeStyle = p.stroke; ctx.lineWidth = p.w; ctx.beginPath(); ctx.moveTo(p.x1, p.y1); ctx.lineTo(p.x2, p.y2); ctx.stroke(); }
+      else if (p.t === "area") { ctx.globalAlpha = p.opacity; ctx.fillStyle = p.fill; ctx.beginPath(); p.pts.forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b))); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1; }
+      else if (p.t === "poly") { ctx.strokeStyle = p.stroke; ctx.lineWidth = p.w; ctx.lineJoin = "round"; ctx.beginPath(); p.pts.forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b))); ctx.stroke(); }
+      else if (p.t === "dot") { ctx.fillStyle = p.fill; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); }
+      else { ctx.fillStyle = p.fill; ctx.font = (p.weight || 400) + " " + p.size + "px " + FONT; ctx.textAlign = p.anchor === "middle" ? "center" : p.anchor; ctx.fillText(String(p.s), p.x, p.y); }
+    }
+    ctx.restore();
+  }
+
+  let geo = null;
+  function renderChart() {
+    if (view !== "results") return;
+    const svg = $("chart");
+    const W = Math.max(280, Math.round($("chartWrap").clientWidth || 600));
+    const H = Math.round(Math.min(340, Math.max(250, W * 0.62)));
+    const col = colors();
+    geo = chartGeometry(R.prog, W, H, col, W < 420 ? 12 : 13, dash.metric, dash.range);
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.setAttribute("width", W);
+    svg.setAttribute("height", H);
+    let hits = "";
+    for (const m of R.prog.months.slice(0, dash.range))
+      hits += `<rect class="hit" data-m="${m.m}" tabindex="0" aria-label="${esc(monthAria(m))}" x="${geo.x(m.m)}" y="${geo.pad.t}" width="${geo.band}" height="${geo.ph}"/>`;
+    svg.innerHTML =
+      `<title id="chartTitle">${esc(METRICS[dash.metric].legend)}, months 1 to ${dash.range}</title>` +
+      `<desc id="chartDesc">Monetized ${esc(weeksText(R.prog.monetizedAfterWeeks))}. Month 12 net ${esc(money(R.prog.month12.netUsd))}. The full numbers are in the table that follows.</desc>` +
+      toSvg(geo.prims) + hits;
+    for (const r of svg.querySelectorAll(".hit")) {
+      const s = () => showTip(Number(r.dataset.m), r);
+      r.addEventListener("mouseenter", s);
+      r.addEventListener("focus", s);
+      r.addEventListener("click", s);
+      r.addEventListener("mouseleave", hideTip);
+      r.addEventListener("blur", hideTip);
+    }
+    hideTip();
+
+    $("legend").replaceChildren(...[
+      h("li", null, h("i", { class: "line", style: "background:" + col.accent }), METRICS[dash.metric].legend),
+      R.prog.monetizedAfterWeeks > 0 ? h("li", null, h("i", { class: "band", style: "background:" + col.band }), "Building / not yet monetized") : null,
+      h("li", null, h("i", { class: "vline", style: "background:" + col.good }), "Monetized"),
+      P.showPrice && dash.metric === "cum" ? h("li", null, h("i", { class: "dash", style: "border-color:" + col.fg }), "Program cost") : null
+    ].filter(Boolean));
+    $("monetizeCallout").replaceChildren(h("b", null, "●"),
+      h("span", null, "This scenario gets monetized " + weeksText(R.prog.monetizedAfterWeeks) + ". ", val(C.ramp.monetizationNote), " Before that the channel is building views but not earning."));
+
+    $("chartTable").replaceChildren(
+      h("caption", null, "Month-by-month estimate in " + state.cur),
+      h("thead", null, h("tr", null, ["Month", "Views", "Gross", "CMS cut", "Net", "Running total"].map((s) => h("th", { scope: "col" }, s)))),
+      h("tbody", null, R.prog.months.map((m) => h("tr", null, h("th", { scope: "row" }, m.m), h("td", null, formatViews(m.views)),
+        h("td", null, money(m.grossUsd)), h("td", null, money(m.cmsUsd)), h("td", null, money(m.netUsd)), h("td", null, money(m.cumulativeNetUsd)))))
+    );
+  }
+  const monthAria = (m) =>
+    "Month " + m.m + ": " + formatViews(m.views) + " views, net " + money(m.netUsd) + ", running total " + money(m.cumulativeNetUsd) +
+    (m.monetizedFraction === 0 ? ", not yet monetized" : m.monetizedFraction < 1 ? ", monetized part of the month" : "");
+
+  function showTip(mNum, rect) {
+    const m = R.prog.months[mNum - 1];
+    for (const r of document.querySelectorAll(".hit")) r.classList.toggle("on", r === rect);
+    const tip = $("tip");
+    const rows = [["Views", formatViews(m.views)], ["RPM", money(m.rpm)], ["Gross", money(m.grossUsd)], ["CMS cut (" + P.cmsCutPct + "%)", m.cmsUsd ? "−" + money(m.cmsUsd) : money(0)]];
+    if (m.produceUsd) rows.push(["Produce", "−" + money(m.produceUsd)]);
+    rows.push(["Net", money(m.netUsd)], ["Running total", money(m.cumulativeNetUsd)]);
+    const note = m.monetizedFraction === 0 ? " · not yet monetized" : m.monetizedFraction < 1 ? " · monetized part of the month" : "";
+    tip.replaceChildren(h("strong", null, "Month " + m.m + note), h("dl", null, rows.map(([a, b]) => [h("dt", null, a), h("dd", null, b)])));
+    tip.hidden = false;
+    const wrapW = $("chartWrap").clientWidth;
+    const cx = (geo.x(mNum) + geo.band / 2) * (wrapW / Number($("chart").getAttribute("width")));
+    const w = tip.offsetWidth;
+    tip.style.left = Math.max(0, Math.min(wrapW - w, cx - w / 2)) + "px";
+    tip.style.top = "0px";
+  }
+  function hideTip() {
+    $("tip").hidden = true;
+    for (const r of document.querySelectorAll(".hit.on")) r.classList.remove("on");
+  }
+
+  function renderDashboard() {
+    $("dashSub").textContent = findNiche(C, state.niche).label + " · " + SC_LABEL[state.scenario];
+    $("cadence").replaceChildren(...CADENCE.map((v) => h("button", {
+      type: "button", "aria-pressed": String(state.upw === v), "aria-label": cap(uploadsLabel(v)),
+      onclick: () => { if (state.upw !== v) set({ upw: v }); },
+    }, v + "× a week")));
+    const last = R.prog.months[dash.range - 1];
+    $("kpis").replaceChildren(...Object.keys(METRICS).map((k) => {
+      const M = METRICS[k], v = M.val(last);
+      return h("button", {
+        type: "button", role: "tab", "aria-selected": String(dash.metric === k),
+        onclick: () => { dash.metric = k; renderDashboard(); renderChart(); },
+      }, h("span", null, M.label), h("b", null, M.money ? money(v) : formatViews(v)), h("em", null, M.sub(dash.range)));
+    }));
+    $("range").replaceChildren(...[3, 6, 12].map((n) => h("button", {
+      type: "button", "aria-pressed": String(dash.range === n),
+      onclick: () => { dash.range = n; renderDashboard(); renderChart(); },
+    }, n + " months")));
+  }
+
+  /* ---------- Panels ---------- */
+  function renderScenarios() {
+    $("scen").replaceChildren(...R.all.map(([s, p]) => h("button", {
+      type: "button", "aria-pressed": String(s === state.scenario),
+      onclick: () => { if (s !== state.scenario) set({ scenario: s }); },
+    },
+    h("span", null, SC_LABEL[s]),
+    h("b", null, money(p.month12.netUsd)),
+    h("span", null, "/ month at month 12"))));
+  }
+
+  function disclaimerText() {
+    const d = C.disclaimer.replace("{dataAsOf}", monthYear(C.dataAsOf)).replace("{studentSampleSize}", C.studentSampleSize);
+    return (C.isPlaceholder ? "Demo data: not real student figures. " : "") + d;
+  }
+  function renderFooter() {
+    $("disclaimer").textContent = disclaimerText();
+  }
+
+  /* ---------- Copy link / download ---------- */
+  function say(msg) { $("status").textContent = msg; }
+  async function copyLink() {
+    const url = location.href;
+    track("calc_copy_link", Object.assign({}, state));
+    try {
+      await navigator.clipboard.writeText(url);
+      return say("Link copied. Open it any time to see these exact numbers.");
+    } catch (e) {
+      const ta = h("textarea", { style: "position:fixed;opacity:0" });
+      ta.value = url;
+      document.body.append(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (e2) { ok = false; }
+      ta.remove();
+      say(ok ? "Link copied. Open it any time to see these exact numbers." : "Couldn't copy automatically. Your link: " + url);
+    }
+  }
+
+  function wrap(ctx, s, maxW) {
+    const words = s.split(" "), lines = [];
+    let line = "";
+    for (const w of words) {
+      const t = line ? line + " " + w : w;
+      if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t;
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  function drawSummary(ctx, W) {
+    const col = colors(), pad = 56, inner = W - pad * 2;
+    let y = 0;
+    const txt = (s, size, opt) => {
+      opt = opt || {};
+      ctx.font = (opt.weight || 400) + " " + size + "px " + FONT;
+      ctx.fillStyle = opt.fill || col.fg;
+      ctx.textAlign = "left";
+      for (const l of wrap(ctx, s, inner)) { y += size * 1.35; ctx.fillText(l, pad, y); }
+    };
+    ctx.fillStyle = col.bg;
+    ctx.fillRect(0, 0, W, ctx.canvas.height);
+    const glow = ctx.createRadialGradient(W / 2, 0, 0, W / 2, 0, W * 0.7);
+    glow.addColorStop(0, "rgba(61,189,126,0.22)");
+    glow.addColorStop(1, "rgba(61,189,126,0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, W * 0.7);
+    y += 24;
+    txt($("heading").textContent, 38, { weight: 800 });
+    y += 16;
+    txt("Month 12 estimate", 26, { fill: col.muted, weight: 600 });
+    txt(money(R.prog.month12.netUsd) + " / month", 80, { weight: 800, fill: col.accent });
+    txt("Estimate, not a guarantee. After the " + P.cmsCutPct + "% CMS cut, before tax.", 24, { fill: col.warn, weight: 600 });
+    y += 6;
+    txt("Monetized " + weeksText(R.prog.monetizedAfterWeeks) + " after the first upload", 28, { weight: 600 });
+    txt(hoursText() + " · ≈ " + formatViews(R.prog.viewsPerVideo12) + " views per video", 26);
+    txt(settingsText(), 22, { fill: col.muted });
+    y += 28;
+    const ch = 560;
+    txt(METRICS[dash.metric].legend + ", months 1\u2013" + dash.range + " (projected estimate, not real earnings)", 24, { weight: 700 });
+    y += 12;
+    toCanvas(ctx, chartGeometry(R.prog, inner, ch, col, 22, dash.metric, dash.range).prims, pad, y);
+    y += ch + 8;
+    txt("Shaded: building, not yet monetized \u00b7 Green line: monetized", 22, { fill: col.muted });
+    y += 16;
+    txt(disclaimerText(), 21, { fill: col.muted });
+    return y + pad;
+  }
+
+  function downloadPng() {
+    track("calc_download", Object.assign({}, state));
+    const W = 1080;
+    const scratch = document.createElement("canvas");
+    scratch.width = W; scratch.height = 4000;
+    const H = Math.ceil(drawSummary(scratch.getContext("2d"), W));
+    const c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    drawSummary(c.getContext("2d"), W);
+    c.toBlob((blob) => {
+      if (!blob) return say("Couldn't make the image. Take a screenshot instead.");
+      const url = URL.createObjectURL(blob);
+      const a = h("a", { href: url, download: "my-channel-estimate.png" });
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      say("Summary image downloaded.");
+    }, "image/png");
+  }
+
+  /* ---------- Start ---------- */
+  const errs = validateConfig(C);
+  if (errs.length) {
+    const box = $("configErrors");
+    box.replaceChildren(h("strong", null, "CONFIG problem, fix before sharing this page:"), h("ul", null, errs.map((e) => h("li", null, e))));
+    box.hidden = false;
+    console.warn("CONFIG problems:", errs);
+  }
+  if (state.name) $("introH").replaceChildren(state.name + ", how much could your ", h("span", { class: "hl" }, "Produce channel"), " make?");
+  buildControls();
+  renderFooter();
+  track("calc_view", Object.fromEntries(new URLSearchParams(location.search)));
+  if (KEYS.every((k) => answered[k])) showResults();
+  else writeUrl();
+  let resizeT = null;
+  window.addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(renderChart, 120); });
+})();
+</script>
+</body>
+</html>
